@@ -1,0 +1,18 @@
+tools:
+  - name: calculate_sleep_metrics
+    description: |
+      根据入睡时间和起床时间计算睡眠时长和质量标签。
+      输入格式为 HH:MM（24小时制，例如 23:30 表示晚上11点半）。
+      此工具可以帮你获取用户的具体睡眠数据，以便给出基于数据的建议。
+    parameters:
+      type: object
+      properties:
+        bedtime:
+          type: string
+          description: "入睡时间，格式 HH:MM，例如 23:30 或 01:00"
+          pattern: "^([01]?[0-9]|2[0-3]):[0-5][0-9]$"
+        wake_time:
+          type: string
+          description: "起床时间，格式 HH:MM，例如 07:00 或 08:30"
+          pattern: "^([01]?[0-9]|2[0-3]):[0-5][0-9]$"
+      required: [bedtime, wake_time]

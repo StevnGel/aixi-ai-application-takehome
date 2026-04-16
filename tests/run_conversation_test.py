@@ -1,84 +1,16 @@
 """
 对话测试脚本 - 自动运行多轮对话并记录日志
+使用 coach.py 的 chat 函数确保正确的状态管理
 """
 import sys
-import json
+import io
+from contextlib import redirect_stdout
 from pathlib import Path
+from datetime import datetime
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from client import create_client
-from config_loader import get_system_prompt, get_tools_schema
-from tools import calculate_sleep_metrics
-
-
-SYSTEM_PROMPT = get_system_prompt()
-TOOLS_SCHEMA = get_tools_schema()
-
-
-def execute_tool(tool_name: str, args: dict) -> dict:
-    if tool_name == "calculate_sleep_metrics":
-        return calculate_sleep_metrics(
-            bedtime=args.get("bedtime"),
-            wake_time=args.get("wake_time")
-        )
-    else:
-        return {"error": f"Unknown tool: {tool_name}"}
-
-
-def run_conversation(conversation_id: int, messages: list[dict], user_input: str) -> tuple[str, list[dict], str]:
-    """运行单轮对话，返回(回复, 更新后的消息历史, 工具调用日志)"""
-    client = create_client()
-    messages.append({"role": "user", "content": user_input})
-
-    tool_call_log = ""
-    while True:
-        response = client.client.chat.completions.create(
-            model=client.model,
-            messages=messages,
-            tools=TOOLS_SCHEMA if TOOLS_SCHEMA else None,
-            temperature=client.temperature,
-            max_tokens=client.max_tokens
-        )
-
-        choice = response.choices[0]
-        assistant_message = choice.message
-
-        msg_dict = {
-            "role": "assistant",
-            "content": assistant_message.content
-        }
-
-        if assistant_message.tool_calls:
-            msg_dict["tool_calls"] = [
-                {
-                    "id": tc.id,
-                    "type": "function",
-                    "function": {
-                        "name": tc.function.name,
-                        "arguments": tc.function.arguments
-                    }
-                }
-                for tc in assistant_message.tool_calls
-            ]
-
-            for tool_call in assistant_message.tool_calls:
-                func_name = tool_call.function.name
-                func_args = json.loads(tool_call.function.arguments)
-                tool_call_log = f"[调用工具] {func_name}({func_args})"
-
-                result = execute_tool(func_name, func_args)
-                tool_call_log += f" -> {result}"
-
-                messages.append({
-                    "role": "tool",
-                    "tool_call_id": tool_call.id,
-                    "content": json.dumps(result, ensure_ascii=False)
-                })
-        else:
-            return assistant_message.content, messages, tool_call_log
-
-        messages.append(msg_dict)
+import coach
 
 
 def run_test_case(test_case: dict) -> list[str]:
@@ -86,18 +18,17 @@ def run_test_case(test_case: dict) -> list[str]:
     conversation_id = test_case["id"]
     steps = test_case["steps"]
 
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
     logs = [f"\n{'='*60}\n测试用例 {conversation_id}: {test_case['title']}\n{'='*60}"]
+
+    history = []
 
     for i, step in enumerate(steps):
         user_input = step["user"]
         logs.append(f"\n[轮次 {i+1}] {step['time']}")
 
-        reply, messages, tool_log = run_conversation(conversation_id, messages, user_input)
+        reply, history = coach.chat(user_input, history)
 
         logs.append(f"你：{user_input}")
-        if tool_log:
-            logs.append(tool_log)
         logs.append(f"Coach：{reply}")
 
     return logs
@@ -209,6 +140,8 @@ def main():
             print(f"  完成")
         except Exception as e:
             print(f"  失败: {e}")
+            import traceback
+            traceback.print_exc()
             all_logs.append(f"\n测试用例 {test_case['id']} 执行失败: {e}")
 
     output_path = Path(__file__).parent.parent / "docs" / "conversation-logs.md"

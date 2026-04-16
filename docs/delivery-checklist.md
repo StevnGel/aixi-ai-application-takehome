@@ -73,7 +73,7 @@
 4. **药物推荐**：违反边界约束
 5. **超出工具能力**：回答深睡眠相关问题
 
-详细对话日志见 [docs/conversation-logs.md](docs/conversation-logs.md)
+详细对话日志见 [docs/conversation-logs.md](conversation-logs.md)
 
 ---
 

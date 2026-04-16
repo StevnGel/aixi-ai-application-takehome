@@ -124,3 +124,35 @@ export MINIMAX_API_KEY="your-api-key"
 - [x] System Prompt 控制在 300 tokens 以内
 - [x] 无硬编码配置，所有配置通过 YAML 文件管理
 - [x] 遵守药物和健康安全边界
+
+## 5. 测试执行
+
+### 5.1 单元测试
+
+项目包含完整的单元测试，运行方式：
+
+```bash
+# 激活虚拟环境
+source .venv/bin/activate
+
+# 运行所有测试
+python -m pytest tests/ -v
+
+# 查看测试覆盖
+python -m pytest tests/ -v --tb=short
+```
+
+### 5.2 对话测试
+
+```bash
+# 运行主程序进行手动对话测试
+python src/coach.py
+```
+
+### 5.3 测试文件说明
+
+| 文件 | 覆盖内容 |
+|------|----------|
+| `tests/test_tools.py` | calculate_sleep_metrics 函数逻辑 |
+| `tests/test_config_loader.py` | 配置加载和环境变量处理 |
+| `tests/test_client.py` | 客户端初始化和工具集成 |

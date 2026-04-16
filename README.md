@@ -4,7 +4,7 @@
 
 ## 技术栈
 
-- **Python**: 3.9+
+- **Python**: 3.11.6
 - **LLM**: MiniMax M2.7
 - **配置管理**: YAML 配置文件
 
@@ -20,8 +20,19 @@
 ├── config/
 │   ├── config.yaml        # LLM API 配置
 │   ├── prompts.yaml       # 提示词配置
-│   └── tools.yaml        # 工具定义
+│   └── tools.yaml         # 工具定义
+├── tests/                 # 测试代码
+│   ├── test_tools.py
+│   ├── test_config_loader.py
+│   └── test_client.py
 ├── docs/                  # 设计文档
+│   ├── v1/
+│   │   ├── design.md      # 设计文档
+│   │   ├── environment.md # 环境配置
+│   │   └── execution.md   # 执行文档
+│   ├── conversational-coach-assignment.md  # 任务需求
+│   ├── conversation-logs.md                # 对话日志
+│   └── delivery-checklist.md               # 交付物清单
 ├── requirements.txt
 └── README.md
 ```
@@ -44,6 +55,24 @@
 python src/coach.py
 ```
 
+## 测试
+
+运行单元测试：
+```bash
+python -m pytest tests/ -v
+```
+
+项目包含 23 个测试用例，覆盖工具函数、配置加载器和客户端集成。
+
+## 相关文档
+
+- [任务需求](docs/conversational-coach-assignment.md) - 原始任务说明
+- [设计文档](docs/v1/design.md) - 架构设计和测试说明
+- [环境配置](docs/v1/environment.md) - 开发环境配置
+- [执行文档](docs/v1/execution.md) - 实现步骤和验收标准
+- [对话日志](docs/conversation-logs.md) - 正向和负面案例
+- [交付物清单](docs/delivery-checklist.md) - 完整交付清单
+
 ## 对话示例
 
 ```
@@ -61,9 +90,24 @@ Coach：明白，告诉我哪里不合适？我可以帮你调整建议。
 
 ### 实现 Function Calling 时的问题与解决方案
 
-1. **工具调用格式兼容性**：MiniMax 的 Function Calling 格式与 OpenAI SDK 兼容，使用 `openai` Python SDK 配合自定义 base_url 即可调用。
-2. **工具调用循环处理**：需要实现循环机制，当 LLM 返回 tool_calls 时执行工具并将结果注入上下文，再次调用直到返回纯文本回复。
-3. **配置外部化**：将 System Prompt、工具定义、模型参数全部放入 YAML 配置文件，便于调整而不修改代码。
+**问题 1：工具定义格式错误**
+- 错误信息：`invalid params, invalid tool type (2013)`
+- 原因：MiniMax API 要求工具定义必须包含 `type: function` 字段作为顶层包装
+- 解决：将 `config/tools.yaml` 中的工具定义从平铺结构改为嵌套结构：
+  ```yaml
+  tools:
+    - type: function
+      function:
+        name: calculate_sleep_metrics
+        parameters: ...
+  ```
+
+**问题 2：tool_calls 对象序列化**
+- 原因：OpenAI SDK 返回的 tool_calls 对象包含额外属性，直接传入会导致序列化问题
+- 解决：在 `client.py` 中手动构建符合 API 要求的 tool_calls 格式
+
+**问题 3：配置外部化**
+- 将 System Prompt、工具定义、模型参数全部放入 YAML 配置文件，便于调整而不修改代码
 
 ### 设计取舍
 

@@ -70,3 +70,31 @@ python3 -m venv .venv
 - 所有 pip/uv 操作都使用清华源 `https://pypi.tuna.tsinghua.edu.cn/simple`
 - 确保虚拟环境路径为项目根目录下的 `.venv`
 - 更新依赖后建议运行代码验证兼容性
+
+## 8. 测试环境配置
+
+### 8.1 安装测试依赖
+
+```bash
+.venv/bin/uv pip install pytest -i https://pypi.tuna.tsinghua.edu.cn/simple
+```
+
+### 8.2 运行测试
+
+```bash
+# 运行所有测试
+.venv/bin/python -m pytest tests/ -v
+
+# 运行指定测试文件
+.venv/bin/python -m pytest tests/test_tools.py -v
+
+# 运行并显示详细输出
+.venv/bin/python -m pytest tests/ -v --tb=long
+```
+
+### 8.3 测试覆盖
+
+项目包含 23 个测试用例，覆盖：
+- 工具函数逻辑（11 个测试）
+- 配置加载器（6 个测试）
+- 客户端和集成（6 个测试）

@@ -5,9 +5,13 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from dotenv import load_dotenv
 
 
-CONFIG_DIR = Path(__file__).parent.parent / "config"
+PROJECT_ROOT = Path(__file__).parent.parent
+load_dotenv(PROJECT_ROOT / ".env.local", override=False)
+
+CONFIG_DIR = PROJECT_ROOT / "config"
 
 
 def load_yaml(filename: str) -> dict:
@@ -48,5 +52,13 @@ def get_api_key() -> str:
     env_var = llm_config.get("api_key_env", "MINIMAX_API_KEY")
     api_key = os.getenv(env_var)
     if not api_key:
-        raise ValueError(f"请设置环境变量 {env_var} 为你的 API Key")
+        env_file = PROJECT_ROOT / ".env.local"
+        if not env_file.exists():
+            raise ValueError(
+                f"未找到 API Key。请执行以下步骤：\n"
+                f"1. 复制 .env.example 为 .env.local\n"
+                f"2. 在 .env.local 中填入你的 {env_var}\n"
+                f"例如：cp .env.example .env.local"
+            )
+        raise ValueError(f"请在 .env.local 中设置 {env_var} 为你的 API Key")
     return api_key

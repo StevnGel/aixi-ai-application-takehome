@@ -54,11 +54,23 @@ class MiniMaxClient:
             choice = response.choices[0]
             assistant_message = choice.message
 
-            updated_messages.append({
+            msg_dict = {
                 "role": "assistant",
-                "content": assistant_message.content,
-                "tool_calls": assistant_message.tool_calls
-            })
+                "content": assistant_message.content
+            }
+            if assistant_message.tool_calls:
+                msg_dict["tool_calls"] = [
+                    {
+                        "id": tc.id,
+                        "type": "function",
+                        "function": {
+                            "name": tc.function.name,
+                            "arguments": tc.function.arguments
+                        }
+                    }
+                    for tc in assistant_message.tool_calls
+                ]
+            updated_messages.append(msg_dict)
 
             if not assistant_message.tool_calls:
                 return assistant_message.content, updated_messages
